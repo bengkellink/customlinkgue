@@ -1,0 +1,27 @@
+body {
+    font-family: Arial, sans-serif;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.shortener-form {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+#longUrl {
+    flex: 1;
+    padding: 10px;
+}
+
+button {
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+.result {
+    display: none;
+    margin-top: 20px;
+}

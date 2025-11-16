@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CustomLink - URL Shortener Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            getDocs, 
+            doc, 
+            updateDoc,
+            deleteDoc,
+            query, 
+            where,
+            orderBy,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCZs_4wJOVQ1oVLOnDROgzDIRxla4DRieQ",
+            authDomain: "customlinkgue.firebaseapp.com",
+            projectId: "customlinkgue",
+            storageBucket: "customlinkgue.firebasestorage.app",
+            messagingSenderId: "142616518804",
+            appId: "1:142616518804:web:246972e17c8164a8b71481"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Export Firebase functions to global scope
+        window.firebaseApp = {
+            db,
+            collection,
+            addDoc,
+            getDocs,
+            doc,
+            updateDoc,
+            deleteDoc,
+            query,
+            where,
+            orderBy,
+            onSnapshot
+        };
+    </script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #7c3aed;
+            --dark: #1f2937;
+            --light: #f8fafc;
+            --gray: #6b7280;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Login Modal */
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .login-logo {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .login-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: var(--gray);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-success:hover {
+            background: #0da271;
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .login-footer {
+            margin-top: 1.5rem;
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        /* FLOAT WHATSAPP BUTTON */
+        .wa-float {
+            position: fixed;
+            right: 25px;
+            bottom: 90px;
+            z-index: 9999;
+            display: inline-block;
+            animation: waFloat 3s ease-in-out infinite;
+        }
+
+        .wa-float img {
+            width: 90px;
+            height: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .wa-float:hover img {
+            transform: scale(1.1);
+        }
+
+        @keyframes waFloat {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .wa-float img {
+                width: 70px;
+            }
+            .wa-float {
+                right: 15px;
+                bottom: 80px;
+            }
+        }
+        
+        /* Sembunyikan WA button di main app */
+        .main-app .wa-float {
+            display: none !important;
+        }
+
+        /* Main App (akan ditampilkan setelah login) */
+        .main-app {
+            display: none;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--gray);
+            color: var(--gray);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background-color: #f8f9fa;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Tab Navigation */
+        .tab-navigation {
+            background: white;
+            padding: 0;
+            border-bottom: 1px solid #e2e8f0;
+            margin-top: 80px;
+        }
+
+        .tab-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0;
+        }
+
+        .tab-btn {
+            padding: 1rem 2rem;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--gray);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+            background: #f8fafc;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            padding: 2rem 0;
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* Shortener Tab */
+        .hero {
+            padding: 40px 0;
+            text-align: center;
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #fff 0%, #e2e8f0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .shortener-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin-top: 1rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            align-items: center;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .domain-display {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .domain-input {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        .domain-prefix {
+            background: var(--light);
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+            font-weight: 600;
+            color: var(--gray);
+        }
+
+        .slug-input {
+            flex: 1;
+            border-radius: 0 10px 10px 0;
+            border-left: none;
+        }
+
+        .slash {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--gray);
+            margin: 0 0.5rem;
+        }
+
+        .result {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--success);
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .result h3 {
+            color: var(--success);
+            margin-bottom: 1rem;
+        }
+
+        .short-url {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .short-url input {
+            flex: 1;
+            padding: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+        }
+
+        .copy-btn {
+            padding: 1rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Analytics Tab */
+        .analytics-dashboard {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--dark);
+        }
+
+        .urls-list {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .url-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .url-item:last-child {
+            border-bottom: none;
+        }
+
+        .url-info {
+            flex: 1;
+        }
+
+        .url-original {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            word-break: break-all;
+        }
+
+        .url-short {
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .url-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+
+        .url-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem 1rem;
+            background: var(--light);
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Registration Form Styles */
+        .registration-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin-top: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-secondary {
+            background: var(--gray);
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Features */
+        .features {
+            padding: 60px 0;
+            background: white;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .feature-card {
+            background: var(--light);
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .domain-display {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .domain-prefix {
+                border-radius: 10px 10px 0 0;
+                border-right: 2px solid #e2e8f0;
+                border-bottom: none;
+                text-align: center;
+            }
+            
+            .slug-input {
+                border-radius: 0 0 10px 10px;
+                border-left: 2px solid #e2e8f0;
+            }
+            
+            .slash {
+                display: none;
+            }
+            
+            .tab-buttons {
+                flex-direction: column;
+            }
+            
+            .tab-btn {
+                text-align: center;
+            }
+            
+            .url-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .url-actions {
+                width: 100%;
+            }
+            
+            .action-btn {
+                flex: 1;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="login-modal" id="loginModal">
+        <div class="login-box">
+            <div class="login-logo">
+                <i class="fas fa-link"></i>
+                CustomLink
+            </div>
+            <h2 class="login-title">Admin Login</h2>
+            <p class="login-subtitle">Masuk untuk mengakses dashboard</p>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" class="form-control" placeholder="Masukkan username" required>
+                    <div class="error-message" id="usernameError">Username tidak valid</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="Masukkan password" required>
+                    <div class="error-message" id="passwordError">Password salah</div>
+                </div>
+                
+                <button type="submit" class="btn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Login
+                </button>
+            </form>
+            
+            <div class="login-footer">
+                <p>PROFESIONAL & ELEGAN</p>
+            </div>
+        </div>
+
+        <!-- TOMBOL WA HANYA DI LOGIN MODAL -->
+        <a href="https://wa.me/6285162766244" target="_blank" rel="noopener" class="wa-float" aria-label="Chat WhatsApp">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhZLbt_XR52p_gdCLYQmA45xrM6iqsOzXuEWNcQDqI4JafFcTFYLkGCmOBdctBB6uIgDaQbFYye_7pGmZVk6jFTTNo7yjxSv-DFgKIttw9DPjfTK6JsL-lRbdvtem1lHcMWFoVsGxY0jYtDkfLMwEjzOnwttCx7EXQVlc_P3jfUKquHQ8t7JgWjz-pOwwT-/s512/pngwing.com-1-removebg-preview.png" alt="WhatsApp" />
+        </a>
+    </div>
+
+    <!-- Main Application -->
+    <div class="main-app" id="mainApp">
+        <!-- Header -->
+        <header class="header">
+            <div class="container">
+                <nav class="nav">
+                    <div class="logo">
+                        <i class="fas fa-link"></i>
+                        CustomLink
+                    </div>
+                    <div class="user-menu">
+                        <div class="user-info">
+                            <div class="avatar" id="userAvatar">A</div>
+                            <span id="userName">Admin</span>
+                        </div>
+                        <button class="logout-btn" id="logoutBtn">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+            <div class="tab-container">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="shortener">
+                        <i class="fas fa-plus-circle"></i> Shorten URL
+                    </button>
+                    <button class="tab-btn" data-tab="analytics">
+                        <i class="fas fa-chart-bar"></i> Analytics
+                    </button>
+                    <button class="tab-btn" data-tab="registration" id="registrationTab" style="display: none;">
+                        <i class="fas fa-user-plus"></i> Formulir Daftar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- Shortener Tab -->
+            <div id="tab-shortener" class="tab-pane active">
+                <section class="hero">
+                    <div class="container">
+                        <h1>Shorten Links, Boost Clicks</h1>
+                        <p>URL Shortener profesional dengan masking affiliate link dan analytics lengkap</p>
+                        
+                        <div class="shortener-card">
+                            <div class="form-group">
+                                <label for="longUrl">Paste URL panjang Anda:</label>
+                                <div class="input-group">
+                                    <input type="url" id="longUrl" placeholder="https://example.com/very-long-url" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="customSlug">Custom Slug (Optional):</label>
+                                <div class="domain-display">
+                                    <div class="domain-input">
+                                        <div class="domain-prefix">customlinkgue.online/</div>
+                                        <input type="text" id="customSlug" class="form-control slug-input" placeholder="nama-custom">
+                                    </div>
+                                </div>
+                                <small style="color: var(--gray); font-size: 0.875rem;">Kosongkan untuk generate otomatis</small>
+                            </div>
+                            
+                            <button class="btn" id="shortenBtn">
+                                <i class="fas fa-compress-alt"></i>
+                                Shorten URL
+                            </button>
+                            
+                            <div class="result" id="result">
+                                <h3><i class="fas fa-check-circle"></i> URL Pendek Berhasil Dibuat!</h3>
+                                <div class="short-url">
+                                    <input type="text" id="shortUrlOutput" readonly>
+                                    <button class="copy-btn" id="copyBtn">
+                                        <i class="fas fa-copy"></i> Copy
+                                    </button>
+                                </div>
+                                <p>URL sudah siap dibagikan. Klik untuk testing.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Features Section -->
+                <section class="features" id="features">
+                    <div class="container">
+                        <h2 style="text-align: center; font-size: 2.5rem; margin-bottom: 1rem;">Fitur Premium</h2>
+                        <p style="text-align: center; color: var(--gray); font-size: 1.1rem;">Semua yang Anda butuhkan untuk memaksimalkan marketing</p>
+                        
+                        <div class="features-grid">
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <i class="fas fa-eye-slash"></i>
+                                </div>
+                                <h3>Link Masking</h3>
+                                <p>Sembunyikan URL affiliate dengan domain profesional</p>
+                            </div>
+                            
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <i class="fas fa-chart-bar"></i>
+                                </div>
+                                <h3>Analytics</h3>
+                                <p>Track clicks, geolocation, dan performa link</p>
+                            </div>
+                            
+                            <div class="feature-card">
+                                <div class="feature-icon">
+                                    <i class="fas fa-bolt"></i>
+                                </div>
+                                <h3>Instant Redirect</h3>
+                                <p>Redirect cepat tanpa delay untuk user experience terbaik</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="tab-analytics" class="tab-pane">
+                <div class="container">
+                    <div class="analytics-dashboard">
+                        <h2 style="margin-bottom: 2rem;">Analytics Dashboard</h2>
+                        
+                        <!-- Statistics Cards -->
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-link"></i>
+                                </div>
+                                <div class="stat-value" id="totalUrls">0</div>
+                                <div class="stat-label">Total URL</div>
+                            </div>
+                            
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-mouse-pointer"></i>
+                                </div>
+                                <div class="stat-value" id="totalClicks">0</div>
+                                <div class="stat-label">Total Klik</div>
+                            </div>
+                            
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                                <div class="stat-value" id="clickRate">0%</div>
+                                <div class="stat-label">Rasio Klik</div>
+                            </div>
+                            
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-calendar"></i>
+                                </div>
+                                <div class="stat-value" id="todayClicks">0</div>
+                                <div class="stat-label">Klik Hari Ini</div>
+                            </div>
+                        </div>
+
+                        <!-- Charts -->
+                        <div class="chart-container">
+                            <h3 class="chart-title">Klik 7 Hari Terakhir</h3>
+                            <canvas id="clicksChart" height="250"></canvas>
+                        </div>
+
+                        <!-- URLs List -->
+                        <div class="urls-list">
+                            <h3 style="margin-bottom: 1.5rem;">URL Performance</h3>
+                            <div id="urlsList">
+                                <!-- URLs will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registration Tab - Hanya untuk marsini2806@gmail.com -->
+            <div id="tab-registration" class="tab-pane">
+                <div class="container">
+                    <div class="registration-card">
+                        <h2 style="margin-bottom: 2rem; text-align: center;">Formulir Pendaftaran User</h2>
+                        
+                        <form id="registrationForm">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="fullName">Nama Lengkap</label>
+                                    <input type="text" id="fullName" class="form-control" placeholder="Masukkan nama lengkap" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="email">Email</label>
+                                    <input type="email" id="email" class="form-control" placeholder="Masukkan email" required>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="phone">Nomor Telepon</label>
+                                    <input type="tel" id="phone" class="form-control" placeholder="Masukkan nomor telepon" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="company">Perusahaan/Organisasi</label>
+                                    <input type="text" id="company" class="form-control" placeholder="Masukkan nama perusahaan">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="package">Paket Layanan</label>
+                                <select id="package" class="form-control" required>
+                                    <option value="">Pilih paket layanan</option>
+                                    <option value="basic">Basic - 1000 link/bulan</option>
+                                    <option value="pro">Pro - 5000 link/bulan</option>
+                                    <option value="enterprise">Enterprise - Unlimited</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="notes">Catatan Khusus</label>
+                                <textarea id="notes" class="form-control" placeholder="Masukkan catatan khusus" rows="4"></textarea>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i> Simpan Data
+                                </button>
+                                <button type="reset" class="btn btn-secondary">
+                                    <i class="fas fa-redo"></i> Reset Form
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Daftar User yang sudah terdaftar -->
+                        <div class="urls-list" style="margin-top: 3rem;">
+                            <h3 style="margin-bottom: 1.5rem;">Data User Terdaftar</h3>
+                            <div id="usersList">
+                                <!-- Data user akan dimuat di sini -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Service
+        const firebaseService = {
+            // Simpan URL baru ke Firestore
+            async saveUrl(urlData) {
+                try {
+                    const docRef = await window.firebaseApp.addDoc(
+                        window.firebaseApp.collection(window.firebaseApp.db, 'urls'), 
+                        urlData
+                    );
+                    return { ...urlData, id: docRef.id };
+                } catch (error) {
+                    console.error('Error saving URL:', error);
+                    throw error;
+                }
+            },
+
+            // Ambil semua URL dari Firestore
+            async getUrls() {
+                try {
+                    const querySnapshot = await window.firebaseApp.getDocs(
+                        window.firebaseApp.collection(window.firebaseApp.db, 'urls')
+                    );
+                    const urls = [];
+                    querySnapshot.forEach((doc) => {
+                        urls.push({ id: doc.id, ...doc.data() });
+                    });
+                    return urls;
+                } catch (error) {
+                    console.error('Error getting URLs:', error);
+                    throw error;
+                }
+            },
+
+            // Update URL (untuk menambah klik)
+            async updateUrl(id, updateData) {
+                try {
+                    const urlRef = window.firebaseApp.doc(window.firebaseApp.db, 'urls', id);
+                    await window.firebaseApp.updateDoc(urlRef, updateData);
+                } catch (error) {
+                    console.error('Error updating URL:', error);
+                    throw error;
+                }
+            },
+
+            // Hapus URL dari Firestore
+            async deleteUrl(id) {
+                try {
+                    await window.firebaseApp.deleteDoc(
+                        window.firebaseApp.doc(window.firebaseApp.db, 'urls', id)
+                    );
+                } catch (error) {
+                    console.error('Error deleting URL:', error);
+                    throw error;
+                }
+            },
+
+            // Cari URL berdasarkan shortCode
+            async findUrlByShortCode(shortCode) {
+                try {
+                    const q = window.firebaseApp.query(
+                        window.firebaseApp.collection(window.firebaseApp.db, 'urls'),
+                        window.firebaseApp.where('shortCode', '==', shortCode)
+                    );
+                    const querySnapshot = await window.firebaseApp.getDocs(q);
+                    
+                    if (querySnapshot.empty) {
+                        return null;
+                    }
+                    
+                    const doc = querySnapshot.docs[0];
+                    return { id: doc.id, ...doc.data() };
+                } catch (error) {
+                    console.error('Error finding URL:', error);
+                    throw error;
+                }
+            },
+
+            // Simpan data user baru
+            async saveUser(userData) {
+                try {
+                    const docRef = await window.firebaseApp.addDoc(
+                        window.firebaseApp.collection(window.firebaseApp.db, 'users'), 
+                        userData
+                    );
+                    return { ...userData, id: docRef.id };
+                } catch (error) {
+                    console.error('Error saving user:', error);
+                    throw error;
+                }
+            },
+
+            // Ambil semua user dari Firestore
+            async getUsers() {
+                try {
+                    const querySnapshot = await window.firebaseApp.getDocs(
+                        window.firebaseApp.collection(window.firebaseApp.db, 'users')
+                    );
+                    const users = [];
+                    querySnapshot.forEach((doc) => {
+                        users.push({ id: doc.id, ...doc.data() });
+                    });
+                    return users;
+                } catch (error) {
+                    console.error('Error getting users:', error);
+                    throw error;
+                }
+            },
+
+            // Hapus user dari Firestore
+            async deleteUser(id) {
+                try {
+                    await window.firebaseApp.deleteDoc(
+                        window.firebaseApp.doc(window.firebaseApp.db, 'users', id)
+                    );
+                } catch (error) {
+                    console.error('Error deleting user:', error);
+                    throw error;
+                }
+            }
+        };
+
+        // ===== PERBAIKAN REDIRECT =====
+        // Fungsi untuk menangani redirect di customlinkgue.online
+        function handleCustomDomainRedirect() {
+            // Jika kita di domain customlinkgue.online dan ada path selain /
+            if (window.location.hostname === 'customlinkgue.online' && window.location.pathname !== '/') {
+                const slug = window.location.pathname.substring(1); // Ambil slug setelah /
+                
+                console.log('Processing redirect for custom domain, slug:', slug);
+                
+                // Cari URL di Firebase berdasarkan slug
+                firebaseService.findUrlByShortCode(slug).then(url => {
+                    if (url && url.longUrl) {
+                        console.log('Redirecting to:', url.longUrl);
+                        
+                        // Update analytics
+                        const newClicks = (url.clicks || 0) + 1;
+                        const clickData = {
+                            timestamp: new Date().toISOString(),
+                            userAgent: navigator.userAgent,
+                            referrer: document.referrer || 'Direct'
+                        };
+                        
+                        const updatedClickHistory = [...(url.clickHistory || []), clickData];
+                        
+                        // Update di Firebase
+                        firebaseService.updateUrl(url.id, {
+                            clicks: newClicks,
+                            clickHistory: updatedClickHistory
+                        });
+                        
+                        // Redirect langsung ke URL asli
+                        window.location.href = url.longUrl;
+                        
+                    } else {
+                        console.log('URL not found for slug:', slug);
+                        // Tampilkan halaman 404 sederhana
+                        document.body.innerHTML = `
+                            <div style="text-align: center; padding: 100px; font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: white; display: flex; align-items: center; justify-content: center;">
+                                <div>
+                                    <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">404 - Link Tidak Ditemukan</h1>
+                                    <p style="font-size: 1.2rem; margin-bottom: 2rem;">Short URL <strong>customlinkgue.online/${slug}</strong> tidak ditemukan.</p>
+                                    <a href="https://customlinkgue.web.app" style="background: #2563eb; color: white; padding: 1rem 2rem; border-radius: 10px; text-decoration: none; font-weight: 600;">Kembali ke Beranda</a>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }).catch(error => {
+                    console.error('Redirect error:', error);
+                    document.body.innerHTML = `
+                        <div style="text-align: center; padding: 100px;">
+                            <h1>Error</h1>
+                            <p>Terjadi kesalahan saat memproses redirect.</p>
+                        </div>
+                    `;
+                });
+                
+                return true; // Stop eksekusi kode aplikasi normal
+            }
+            return false; // Lanjutkan ke aplikasi normal
+        }
+
+        // Login System
+        const LOGIN_CREDENTIALS = {
+            username: 'admin',
+            password: 'admin123'
+        };
+
+        // Special admin account untuk formulir daftar
+        const SPECIAL_ADMIN = {
+            username: 'marsini2806',
+            password: 'admin123',
+            email: 'marsini2806@gmail.com'
+        };
+
+        // Analytics Variables
+        let clicksChart = null;
+        let currentUser = null;
+
+        // Check if user is already logged in
+        function checkLogin() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            const savedUser = localStorage.getItem('currentUser');
+            if (isLoggedIn === 'true' && savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showMainApp();
+            } else {
+                showLoginModal();
+            }
+        }
+
+        // Show login modal
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+        }
+
+        // Show main application
+        function showMainApp() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            
+            // Update user info di header
+            document.getElementById('userName').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+            
+            // Tampilkan/sembunyikan tab registration berdasarkan user
+            toggleRegistrationTab();
+            
+            initializeAnalytics();
+        }
+
+        // Toggle visibility of registration tab based on user
+        function toggleRegistrationTab() {
+            const registrationTab = document.getElementById('registrationTab');
+            if (currentUser && currentUser.username === SPECIAL_ADMIN.username) {
+                registrationTab.style.display = 'block';
+            } else {
+                registrationTab.style.display = 'none';
+                // Jika sedang di tab registration, pindah ke tab shortener
+                if (document.getElementById('tab-registration').classList.contains('active')) {
+                    document.getElementById('tab-registration').classList.remove('active');
+                    document.querySelector('.tab-btn[data-tab="shortener"]').classList.add('active');
+                    document.getElementById('tab-shortener').classList.add('active');
+                }
+            }
+        }
+
+        // Handle login form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const usernameError = document.getElementById('usernameError');
+            const passwordError = document.getElementById('passwordError');
+            
+            // Reset error messages
+            usernameError.style.display = 'none';
+            passwordError.style.display = 'none';
+            
+            // Check regular admin credentials
+            if (username === LOGIN_CREDENTIALS.username && password === LOGIN_CREDENTIALS.password) {
+                currentUser = { username: username, isSpecial: false };
+                localStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                showMainApp();
+                return;
+            }
+            
+            // Check special admin credentials
+            if (username === SPECIAL_ADMIN.username && password === SPECIAL_ADMIN.password) {
+                currentUser = { 
+                    username: username, 
+                    email: SPECIAL_ADMIN.email,
+                    isSpecial: true 
+                };
+                localStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                showMainApp();
+                return;
+            }
+            
+            // Invalid credentials
+            if (username !== LOGIN_CREDENTIALS.username && username !== SPECIAL_ADMIN.username) {
+                usernameError.style.display = 'block';
+                return;
+            }
+            
+            if (password !== LOGIN_CREDENTIALS.password && password !== SPECIAL_ADMIN.password) {
+                passwordError.style.display = 'block';
+                return;
+            }
+        });
+
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('currentUser');
+            currentUser = null;
+            showLoginModal();
+            // Clear form
+            document.getElementById('loginForm').reset();
+        });
+
+        // Tab Navigation
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                // Update active tab button
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Update active tab pane
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+                document.getElementById(`tab-${tabId}`).classList.add('active');
+                
+                // Load analytics data when analytics tab is activated
+                if (tabId === 'analytics') {
+                    updateAnalyticsDashboard();
+                }
+                
+                // Load users data when registration tab is activated
+                if (tabId === 'registration' && currentUser && currentUser.username === SPECIAL_ADMIN.username) {
+                    loadUsersData();
+                }
+            });
+        });
+
+        // URL Shortener Functions
+        document.getElementById('shortenBtn').addEventListener('click', shortenUrl);
+
+        async function shortenUrl() {
+            const longUrl = document.getElementById('longUrl').value;
+            const customSlug = document.getElementById('customSlug').value;
+            const resultDiv = document.getElementById('result');
+            
+            if (!longUrl) {
+                alert('Masukkan URL terlebih dahulu!');
+                return;
+            }
+            
+            // Validate URL
+            try {
+                new URL(longUrl);
+            } catch (e) {
+                alert('URL tidak valid! Pastikan format URL benar.');
+                return;
+            }
+            
+            // Generate short code - gunakan custom slug jika ada, atau generate otomatis
+            let shortCode = customSlug.trim();
+            if (!shortCode) {
+                shortCode = generateProfessionalCode();
+            } else {
+                // Validasi custom slug
+                if (!/^[a-zA-Z0-9_-]+$/.test(shortCode)) {
+                    alert('Custom slug hanya boleh mengandung huruf, angka, underscore (_), dan dash (-)');
+                    return;
+                }
+            }
+            
+            const shortUrl = `https://customlinkgue.online/${shortCode}`;
+            
+            // Create URL data for Firebase
+            const urlData = {
+                longUrl: longUrl,
+                shortCode: shortCode,
+                shortUrl: shortUrl,
+                createdAt: new Date().toISOString(),
+                clicks: 0,
+                clickHistory: []
+            };
+            
+            try {
+                // Show loading state
+                const btn = document.getElementById('shortenBtn');
+                btn.classList.add('loading');
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+                
+                // Save to Firebase
+                const savedUrl = await firebaseService.saveUrl(urlData);
+                
+                // Display result
+                document.getElementById('shortUrlOutput').value = savedUrl.shortUrl;
+                resultDiv.style.display = 'block';
+                document.getElementById('longUrl').value = '';
+                document.getElementById('customSlug').value = '';
+                
+                // Update analytics if on analytics tab
+                if (document.getElementById('tab-analytics').classList.contains('active')) {
+                    await updateAnalyticsDashboard();
+                }
+            } catch (error) {
+                alert('Error menyimpan URL: ' + error.message);
+            } finally {
+                // Reset button state
+                const btn = document.getElementById('shortenBtn');
+                btn.classList.remove('loading');
+                btn.innerHTML = '<i class="fas fa-compress-alt"></i> Shorten URL';
+            }
+        }
+        
+        function generateProfessionalCode() {
+            const prefixes = ['go', 'link', 'get', 'buy', 'shop', 'deal', 'offer', 'promo'];
+            const suffixes = ['now', 'fast', 'best', 'pro', 'max', 'plus', 'hub'];
+            
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+            const numbers = Math.floor(Math.random() * 999) + 1;
+            
+            return `${prefix}${suffix}${numbers}`;
+        }
+        
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const shortUrlInput = document.getElementById('shortUrlOutput');
+            shortUrlInput.select();
+            navigator.clipboard.writeText(shortUrlInput.value).then(() => {
+                // Show success feedback
+                const btn = document.getElementById('copyBtn');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                btn.style.background = '#10b981';
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.style.background = '';
+                }, 2000);
+            });
+        });
+
+        // Enhanced user experience
+        document.getElementById('longUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                shortenUrl();
+            }
+        });
+
+        // Registration Form Functions
+        document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const userData = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                company: document.getElementById('company').value,
+                package: document.getElementById('package').value,
+                notes: document.getElementById('notes').value,
+                registeredAt: new Date().toISOString(),
+                registeredBy: currentUser.username
+            };
+            
+            try {
+                // Show loading state
+                const btn = this.querySelector('button[type="submit"]');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+                btn.disabled = true;
+                
+                // Save to Firebase
+                await firebaseService.saveUser(userData);
+                
+                // Success message
+                alert('Data user berhasil disimpan!');
+                
+                // Reset form
+                this.reset();
+                
+                // Reload users data
+                await loadUsersData();
+                
+            } catch (error) {
+                alert('Error menyimpan data user: ' + error.message);
+            } finally {
+                // Reset button state
+                const btn = this.querySelector('button[type="submit"]');
+                btn.innerHTML = '<i class="fas fa-save"></i> Simpan Data';
+                btn.disabled = false;
+            }
+        });
+
+        // Load users data for registration tab
+        async function loadUsersData() {
+            try {
+                const users = await firebaseService.getUsers();
+                const usersList = document.getElementById('usersList');
+                
+                if (users.length === 0) {
+                    usersList.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 2rem;">Belum ada user yang terdaftar</p>';
+                    return;
+                }
+                
+                // Sort by registration date (newest first)
+                users.sort((a, b) => new Date(b.registeredAt) - new Date(a.registeredAt));
+                
+                usersList.innerHTML = users.map(user => `
+                    <div class="url-item">
+                        <div class="url-info">
+                            <div class="url-original">${user.fullName} - ${user.email}</div>
+                            <div class="url-short">${user.company || 'Tidak ada perusahaan'} - Paket: ${user.package}</div>
+                            <div class="url-stats">
+                                <span><i class="fas fa-phone"></i> ${user.phone}</span>
+                                <span><i class="fas fa-calendar"></i> ${new Date(user.registeredAt).toLocaleDateString('id-ID')}</span>
+                                <span><i class="fas fa-user"></i> ${user.registeredBy}</span>
+                            </div>
+                            ${user.notes ? `<div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--gray);">Catatan: ${user.notes}</div>` : ''}
+                        </div>
+                        <div class="url-actions">
+                            <button class="action-btn delete-user" data-id="${user.id}" style="color: var(--error);">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // Add event listeners for delete buttons
+                document.querySelectorAll('.delete-user').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const userId = this.getAttribute('data-id');
+                        if (confirm('Apakah Anda yakin ingin menghapus user ini?')) {
+                            deleteUser(userId);
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersList').innerHTML = '<p style="text-align: center; color: var(--error); padding: 2rem;">Error memuat data user</p>';
+            }
+        }
+
+        async function deleteUser(userId) {
+            try {
+                await firebaseService.deleteUser(userId);
+                await loadUsersData();
+                alert('User berhasil dihapus!');
+            } catch (error) {
+                alert('Gagal menghapus user: ' + error.message);
+            }
+        }
+
+        // Analytics Functions
+        async function initializeAnalytics() {
+            // Check if we have any URLs, if not create demo data
+            try {
+                const urls = await firebaseService.getUrls();
+                if (urls.length === 0) {
+                    await createDemoData();
+                }
+            } catch (error) {
+                console.error('Error initializing analytics:', error);
+            }
+        }
+
+        async function createDemoData() {
+            const demoUrls = [
+                {
+                    longUrl: 'https://example.com/product-1',
+                    shortCode: 'product1',
+                    shortUrl: `https://customlinkgue.online/product1`,
+                    createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+                    clicks: 15,
+                    clickHistory: generateDemoClicks(15)
+                },
+                {
+                    longUrl: 'https://example.com/product-2',
+                    shortCode: 'product2',
+                    shortUrl: `https://customlinkgue.online/product2`,
+                    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+                    clicks: 8,
+                    clickHistory: generateDemoClicks(8)
+                }
+            ];
+            
+            for (const demoUrl of demoUrls) {
+                await firebaseService.saveUrl(demoUrl);
+            }
+        }
+
+        function generateDemoClicks(count) {
+            const clicks = [];
+            for (let i = 0; i < count; i++) {
+                clicks.push({
+                    timestamp: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
+                    userAgent: navigator.userAgent,
+                    referrer: ['Direct', 'Google', 'Facebook', 'Instagram'][Math.floor(Math.random() * 4)]
+                });
+            }
+            return clicks;
+        }
+
+        async function updateAnalyticsDashboard() {
+            try {
+                const urls = await firebaseService.getUrls();
+                
+                // Calculate statistics
+                const totalUrls = urls.length;
+                const totalClicks = urls.reduce((sum, url) => sum + (url.clicks || 0), 0);
+                const today = new Date().toDateString();
+                const todayClicks = urls.reduce((sum, url) => {
+                    const todayClicks = url.clickHistory?.filter(click => 
+                        new Date(click.timestamp).toDateString() === today
+                    ).length || 0;
+                    return sum + todayClicks;
+                }, 0);
+                
+                const clickRate = totalUrls > 0 ? ((totalClicks / totalUrls) * 100).toFixed(1) : 0;
+                
+                // Update statistics cards
+                document.getElementById('totalUrls').textContent = totalUrls;
+                document.getElementById('totalClicks').textContent = totalClicks;
+                document.getElementById('clickRate').textContent = `${clickRate}%`;
+                document.getElementById('todayClicks').textContent = todayClicks;
+                
+                // Update chart
+                updateChart(urls);
+                
+                // Update URLs list
+                updateUrlsList(urls);
+            } catch (error) {
+                console.error('Error updating analytics:', error);
+            }
+        }
+
+        function updateChart(urls) {
+            const ctx = document.getElementById('clicksChart').getContext('2d');
+            
+            // Destroy existing chart
+            if (clicksChart) {
+                clicksChart.destroy();
+            }
+            
+            // Prepare data for last 7 days
+            const last7Days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                last7Days.push(date.toDateString());
+            }
+            
+            const dailyClicks = last7Days.map(day => {
+                return urls.reduce((count, url) => {
+                    const dayClicks = url.clickHistory?.filter(click => 
+                        new Date(click.timestamp).toDateString() === day
+                    ).length || 0;
+                    return count + dayClicks;
+                }, 0);
+            });
+            
+            // Create new chart
+            clicksChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: last7Days.map(day => day.split(' ')[0]), // Show only day names
+                    datasets: [{
+                        label: 'Klik',
+                        data: dailyClicks,
+                        backgroundColor: '#4361ee',
+                        borderColor: '#3a56d4',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateUrlsList(urls) {
+            const urlsList = document.getElementById('urlsList');
+            
+            if (urls.length === 0) {
+                urlsList.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 2rem;">Belum ada URL yang dipersingkat</p>';
+                return;
+            }
+            
+            // Sort by creation date (newest first)
+            urls.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            
+            urlsList.innerHTML = urls.map(url => `
+                <div class="url-item">
+                    <div class="url-info">
+                        <div class="url-original" title="${url.longUrl}">${url.longUrl}</div>
+                        <div class="url-short">${url.shortUrl}</div>
+                        <div class="url-stats">
+                            <span><i class="fas fa-mouse-pointer"></i> ${url.clicks || 0} klik</span>
+                            <span><i class="fas fa-calendar"></i> ${new Date(url.createdAt).toLocaleDateString('id-ID')}</span>
+                        </div>
+                    </div>
+                    <div class="url-actions">
+                        <button class="action-btn copy-url" data-url="${url.shortUrl}">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button class="action-btn test-url" data-id="${url.id}">
+                            <i class="fas fa-external-link-alt"></i>
+                        </button>
+                        <button class="action-btn delete-url" data-id="${url.id}" style="color: var(--error);">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Add event listeners
+            document.querySelectorAll('.copy-url').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const url = this.getAttribute('data-url');
+                    navigator.clipboard.writeText(url).then(() => {
+                        const originalHTML = this.innerHTML;
+                        this.innerHTML = '<i class="fas fa-check"></i>';
+                        setTimeout(() => {
+                            this.innerHTML = originalHTML;
+                        }, 2000);
+                    });
+                });
+            });
+            
+            document.querySelectorAll('.test-url').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const urlId = this.getAttribute('data-id');
+                    testUrl(urlId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-url').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const urlId = this.getAttribute('data-id');
+                    if (confirm('Apakah Anda yakin ingin menghapus URL ini?')) {
+                        deleteUrl(urlId);
+                    }
+                });
+            });
+        }
+
+        async function testUrl(urlId) {
+            try {
+                const urls = await firebaseService.getUrls();
+                const url = urls.find(url => url.id === urlId);
+                
+                if (url) {
+                    // Simulate a click
+                    const newClicks = (url.clicks || 0) + 1;
+                    const clickData = {
+                        timestamp: new Date().toISOString(),
+                        userAgent: navigator.userAgent,
+                        referrer: 'Test'
+                    };
+                    const updatedClickHistory = [...(url.clickHistory || []), clickData];
+                    
+                    await firebaseService.updateUrl(urlId, {
+                        clicks: newClicks,
+                        clickHistory: updatedClickHistory
+                    });
+                    
+                    // Update analytics
+                    await updateAnalyticsDashboard();
+                    
+                    alert('Test klik berhasil dicatat!');
+                }
+            } catch (error) {
+                alert('Gagal mencatat test klik: ' + error.message);
+            }
+        }
+
+        async function deleteUrl(urlId) {
+            try {
+                await firebaseService.deleteUrl(urlId);
+                await updateAnalyticsDashboard();
+            } catch (error) {
+                alert('Gagal menghapus URL: ' + error.message);
+            }
+        }
+
+        // ===== INISIALISASI YANG DIPERBAIKI =====
+        // Initialize app dengan pengecekan redirect
+        document.addEventListener('DOMContentLoaded', function() {
+            // Cek dulu apakah ini request redirect di custom domain
+            const isRedirect = handleCustomDomainRedirect();
+            
+            // Jika bukan redirect, baru jalankan aplikasi normal
+            if (!isRedirect) {
+                checkLogin();
+            }
+        });
+    </script>
+</body>
+</html>
